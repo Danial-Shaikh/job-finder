@@ -1,0 +1,8 @@
+{
+  "skills": ["javascript","typescript","react","next.js","node","python","c#","asp.net",".net","php","wordpress","sql","azure","docker","rest api","vue","django","html","css"],
+  "title_must_include": ["developer","software","full stack","full-stack","frontend","front-end","front end","backend","back-end","web"],
+  "title_exclude": ["senior","sr.","staff","principal","lead","manager","director","architect"],
+  "locations": ["toronto","mississauga","scarborough","markham","ontario","canada","remote","worldwide","anywhere","north america"],
+  "greenhouse": ["gitlab","cloudflare","faire","stripe"],
+  "lever": []
+}

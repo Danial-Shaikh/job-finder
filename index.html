@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job finder</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f3;--card:#fff;--ink:#14262b;--mute:#536a70;--line:#cdd8da;--go:#0b6e69;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1b1e;--card:#17282c;--ink:#e6eff0;--mute:#9bb3b8;--line:#2c444a;--go:#56c7bd;--on:#08201e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:24px 16px}
+input,select,textarea,button,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+textarea{min-height:220px}
+.bar{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:16px 0}
+article{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--go);border-radius:8px;padding:16px;margin:12px 0}
+h1,h2{margin:0;line-height:1.25}h2{font-size:1.1rem}
+p{margin:6px 0;color:var(--mute);overflow-wrap:anywhere}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.row>*{text-align:center;text-decoration:none;cursor:pointer}
+.btn{background:var(--go);color:var(--on);border-color:var(--go)}
+</style>
+</head>
+<body>
+<main>
+<h1>Jobs ranked for you</h1>
+<p id="status">Loading jobs</p>
+<div class="bar">
+  <input id="q" placeholder="Search title or company" aria-label="Search">
+  <select id="view" aria-label="Show"><option value="new">To apply</option><option value="junior">Junior and new grad</option><option value="done">Applied</option></select>
+</div>
+<details>
+  <summary>Your cover letter template</summary>
+  <p>Saved in this browser only. {company}, {title} and {skills} are filled in for each job.</p>
+  <textarea id="tpl" aria-label="Cover letter template"></textarea>
+</details>
+<div id="list"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let jobs=[],done=load("done",[]);
+$("tpl").value=load("tpl",`Dear {company} team,
+
+I am applying for the {title} role. I am a software engineering student at Ontario Tech with 4+ years of professional web development, including 70+ production websites.
+
+My experience with {skills} matches what you are looking for. I have also built full-stack projects with React, Next.js and ASP.NET Core.
+
+I would welcome the chance to talk.
+
+Thank you,
+Danial Shaikh`);
+$("tpl").oninput=e=>save("tpl",e.target.value);
+function draw(){
+  const q=$("q").value.toLowerCase(),v=$("view").value;
+  const shown=jobs.filter(j=>(j.title+" "+j.company).toLowerCase().includes(q)&&(v==="done")===done.includes(j.url)&&(v!=="junior"||j.junior)).slice(0,100);
+  $("list").innerHTML=shown.map(j=>`<article><h2>${esc(j.title)}</h2>
+  <p>${esc(j.company)}, ${esc(j.location)} (${esc(j.source)})</p>
+  <p>Match ${j.score}: ${esc(j.skills.join(", ")||"no listed skills found")}</p>
+  <div class="row"><a class="btn" target="_blank" rel="noopener" href="${/^https?:/.test(j.url)?esc(j.url):"#"}">Open posting</a>
+  <button data-a="copy" data-u="${esc(j.url)}">Copy letter</button>
+  <button data-a="done" data-u="${esc(j.url)}">${done.includes(j.url)?"Undo":"Mark applied"}</button></div></article>`).join("")||"<p>No jobs here. Clear the search or switch the view.</p>";
+}
+$("list").onclick=async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const j=jobs.find(x=>x.url===b.dataset.u);
+  if(b.dataset.a==="done"){done=done.includes(j.url)?done.filter(u=>u!==j.url):[...done,j.url];save("done",done);draw();return}
+  const letter=$("tpl").value.replaceAll("{company}",j.company).replaceAll("{title}",j.title).replaceAll("{skills}",j.skills.slice(0,5).join(", ")||"web development");
+  try{await navigator.clipboard.writeText(letter);b.textContent="Copied"}catch{prompt("Copy your letter",letter)}
+};
+$("q").oninput=$("view").onchange=draw;
+fetch("jobs.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  jobs=d.jobs;$("status").textContent=`${jobs.length} matches, updated ${new Date(d.updated).toLocaleString()}`+(d.failed.length?`. Not reached: ${d.failed.join(", ")}`:"");draw();
+}).catch(()=>$("status").textContent="No job list yet. Run the workflow in the Actions tab, then reload.");
+</script>
+</body>
+</html>
